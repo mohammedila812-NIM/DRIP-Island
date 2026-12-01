@@ -1,0 +1,6 @@
+<Project>
+  <!-- WPF SDK removes System.IO from ImplicitUsings; re-include it without altering application source files -->
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

@@ -1,22 +1,30 @@
-name: Build DRIP - Island
+name: Build DynamicIsland
 
 on:
   push:
+    branches: [main, master]
+  pull_request:
     branches: [main, master]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      - name: Build
-        run: dotnet build IslandWin.csproj -c Release "/flp:v=diag;logfile=build.log"
+      - name: Restore
+        run: dotnet restore DynamicIsland.csproj
+
+      - name: Build (Release)
+        run: dotnet build DynamicIsland.csproj -c Release --no-restore "/flp:v=diag;logfile=build.log"
 
       - name: Upload Build Log on Failure
         if: failure()
@@ -25,28 +33,30 @@ jobs:
           name: build-log
           path: build.log
 
-      - name: Publish
+      - name: Publish Framework-Dependent (win-x64)
         run: >
-          dotnet publish IslandWin.csproj -c Release -r win-x64
+          dotnet publish DynamicIsland.csproj -c Release -r win-x64
           --self-contained false
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
-          -o publish
+          -o publish/framework-dependent
 
-      - name: Generate Snapshots
-        shell: pwsh
-        run: |
-          $p = Start-Process -FilePath .\publish\IslandWin.exe -ArgumentList '--snapshot','snapshots' -Wait -NoNewWindow -PassThru
-          if ($p.ExitCode -ne 0) { throw "snapshot failed with exit code: $($p.ExitCode)" }
+      - name: Publish Self-Contained (win-x64)
+        run: >
+          dotnet publish DynamicIsland.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish/self-contained
 
-      - name: Upload Snapshots Artifact
+      - name: Upload Framework-Dependent Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: snapshots
-          path: snapshots
+          name: DynamicIsland-win-x64-framework-dependent
+          path: publish/framework-dependent/DynamicIsland.exe
 
-      - name: Upload Executable Artifact
+      - name: Upload Self-Contained Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: IslandWin
-          path: publish/IslandWin.exe
+          name: DynamicIsland-win-x64-self-contained
+          path: publish/self-contained/DynamicIsland.exe

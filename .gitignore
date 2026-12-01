@@ -9,7 +9,7 @@
 *.sln.docstates
 *.suo
 
-# Build results
+# Build & publish results
 [Dd]ebug/
 [Rr]elease/
 x64/
@@ -29,9 +29,4 @@ publish/
 
 *.exe
 *.pdb
-downloaded-artifact/
-
-snapshots/
-test_snapshots/
-ci_snapshots/
-latest-build/
+*.log
